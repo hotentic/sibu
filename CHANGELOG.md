@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+### Fixes
+- Checkboxes and radio buttons of the back-office forms keep their own size instead of being stretched to the field width.
+- The home page checkbox of the page settings is wrapped in its label.
+
 ## 2.0.0
 
 ### Breaking changes

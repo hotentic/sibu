@@ -85,6 +85,7 @@ class SitesAndPagesAdminTest < ActionDispatch::IntegrationTest
     get admin_url("/sites/#{@site.id}/pages/#{@page.id}/parametrer")
 
     assert_response :success
+    assert_select ".sibu_checkboxes label input[type=checkbox][name='page[is_home]']"
   end
 
   test "updates page metadata" do

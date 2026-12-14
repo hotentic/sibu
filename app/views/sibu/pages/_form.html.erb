@@ -68,7 +68,9 @@
     <div class="sibu_field">
       <%= f.label :is_home, "Page d'accueil" %>
       <div>
-        <%= f.check_box :is_home, {}, 'true', 'false' %><span>Cocher pour faire de cette page la page d'accueil.</span>
+        <div class="sibu_checkboxes">
+          <%= f.label :is_home do %><%= f.check_box :is_home, {}, 'true', 'false' %>Faire de cette page la page d'accueil<% end %>
+        </div>
         <small>Le chemin d'accès de la page d'accueil sera automatiquement mis à jour.</small>
       </div>
     </div>
