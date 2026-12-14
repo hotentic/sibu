@@ -1,12 +1,9 @@
-require_dependency "sibu/application_controller"
-
 module Sibu
   class PagesController < ApplicationController
-    before_action :compile_assets, only: [:show, :edit_content]
     before_action :set_page, only: [:edit, :update, :destroy, :duplicate, :edit_element, :update_element, :clone_element,
                                     :delete_element, :child_element, :new_section, :create_section, :edit_section,
                                     :update_section, :delete_section]
-    before_action :set_site, only: [:index, :new]
+    before_action :set_site, only: [:index, :new, :create]
     before_action :set_edit_context, only: [:edit_element, :update_element, :clone_element, :delete_element,
                                             :child_element, :new_section, :create_section, :edit_section,
                                             :update_section, :delete_section]
@@ -16,17 +13,26 @@ module Sibu
 
     skip_before_action Rails.application.config.sibu[:auth_filter], only: [:show]
 
+    PAGES_TABS = %w[pages editorial imported].freeze
+
     def index
-      @pages = @site.pages.order(:created_at)
+      pages = @site.pages.order(:created_at).to_a
+      @tabs = {
+        'pages' => pages.reject { |p| p.editorial? || p.imported? },
+        'editorial' => pages.select(&:editorial?).sort_by { |p| [p.published_at ? 1 : 0, p.published_at || p.created_at] }.reverse,
+        'imported' => pages.select { |p| !p.editorial? && p.imported? }
+      }
+      @tab = PAGES_TABS.include?(params[:tab]) ? params[:tab] : 'pages'
+      @pages = @tabs[@tab]
     end
 
     def show
       return_code = :ok
       if params[:site_id].blank?
         @page = Sibu::Page.lookup(request.host, params[:path])
-        if @page
-          @query_path =  params[:path][@page.path.length + 1..-1] unless @page.path.blank?
-          @query_params = show_params.except(:controller, :action, :path).to_h
+        if @page&.publicly_visible?
+          @query_path = params[:path][@page.path.length + 1..-1] unless @page.path.blank?
+          @query_params = query_params
           @site = @page.site
           @links = @site.pages_path_by_id
           view_template = 'show'
@@ -40,24 +46,29 @@ module Sibu
         @page = Sibu::Page.find(params[:id])
         @links = @site.pages_path_by_id
         @query_path = params[:path]
-        @query_params = show_params.except(:controller, :action, :path).to_h
+        @query_params = query_params
         view_template = 'show'
       end
 
+      expires_in(conf[:http_cache], public: !public_session?) if @online && conf[:http_cache] && return_code == :ok
       render view_template, layout: 'sibu/site', status: return_code
     end
 
     def new
       @page = Sibu::Page.new(site_id: @site.id, source: 'Saisie manuelle')
+      if params[:kind] == Sibu::Page::EDITORIAL
+        @page.kind = Sibu::Page::EDITORIAL
+        @page.template = Sibu::Page.editorial_conf[:templates]&.keys&.first
+      end
     end
 
     def create
-      @page = Sibu::Page.new(page_params)
+      @page = @site.pages.new(page_params.except(:site_id))
       if @page.save_and_init
-        redirect_to site_pages_url(@page.site_id), notice: "La page a bien été créée."
+        redirect_to pages_list_url(@page), notice: "La page a bien été créée."
       else
         flash.now[:alert] = "Une erreur s'est produite lors de la création de la page."
-        render :new
+        render :new, status: :unprocessable_entity
       end
     end
 
@@ -65,31 +76,28 @@ module Sibu
     end
 
     def update
-      if @page.update(page_params)
-        redirect_to site_pages_url(@page.site_id), notice: "La page a bien été mise à jour."
+      if @page.update(page_params.except(:kind))
+        redirect_to pages_list_url(@page), notice: "La page a bien été mise à jour."
       else
         flash.now[:alert] = "Une erreur s'est produite lors de l'enregistrement de la page."
-        render :edit
+        render :edit, status: :unprocessable_entity
       end
     end
 
     def destroy
-      site_id = @page.site_id
       if @page.destroy
-        redirect_to site_pages_url(site_id), notice: "La page a bien été supprimée."
+        redirect_to pages_list_url(@page), notice: "La page a bien été supprimée."
       else
-        flash.now[:alert] = "Une erreur s'est produite lors de la suppression de la page."
-        render :index
+        redirect_to pages_list_url(@page), alert: "Une erreur s'est produite lors de la suppression de la page."
       end
     end
 
     def duplicate
       new_page = @page.deep_copy
       if new_page.save
-        redirect_to site_pages_url(@page.site_id), notice: "La page a bien été copiée."
+        redirect_to pages_list_url(@page), notice: "La page a bien été copiée."
       else
-        flash.now[:alert] = "Une erreur s'est produite lors de la copie de la page."
-        render :index
+        redirect_to pages_list_url(@page), alert: "Une erreur s'est produite lors de la copie de la page."
       end
     end
 
@@ -104,7 +112,7 @@ module Sibu
     def edit_element
       @content_type = params[:content_type]
       @links = @site.pages_path_by_id if @site
-      @element = @entity.element(*@section_id.split('|'), *@element_id.split('|'))
+      @element = template_defaults.merge(@entity.element(*@section_id.split('|'), *@element_id.split('|')))
       @repeat = params[:repeat] == 'true'
       @children = params[:children] == 'true'
       @size = params[:size].blank? ? :medium : params[:size].to_sym
@@ -155,8 +163,7 @@ module Sibu
     end
 
     def update_section
-      @entity.section(params[:section_id]).merge!(section_params)
-      logger.debug @entity.section(params[:section_id])
+      @entity.section(params[:section_id]).merge!(section_params.to_h)
       @updated = @entity.save
     end
 
@@ -189,7 +196,20 @@ module Sibu
     end
 
     def page_params
-      params.require(:page).permit!
+      params.require(:page).permit(:name, :path, :source, :is_home, :title, :description, :keywords,
+                                   :header_code, :footer_code, :site_id, :kind, :template, :published_at,
+                                   :main_category, secondary_categories: [])
+    end
+
+    def pages_list_url(page)
+      site_pages_url(page.site_id, tab: (page.editorial? ? 'editorial' : nil))
+    end
+
+    def template_defaults
+      defaults = JSON.parse(params[:defaults].presence || "{}")
+      defaults.is_a?(Hash) ? defaults.slice("text", "value", "target") : {}
+    rescue JSON::ParserError
+      {}
     end
 
     def element_params
@@ -200,19 +220,16 @@ module Sibu
       params.require(:section).permit!
     end
 
-    def show_params
-      params.permit!
+    def query_params
+      request.query_parameters.except("controller", "action", "path")
     end
 
     def check_section
       section_id = params[:section_id]
       unless @entity && @entity.has_section?(section_id)
-        redirect_to main_app.root_url, alert: "L'opération n'a pas pu aboutir."
+        redirect_to sites_url, alert: "L'opération n'a pas pu aboutir."
       end
     end
 
-    def compile_assets
-      Sibu::DynamicStyle.new(params[:site_id]).compile if Rails.env.development? && conf[:custom_styles] && !params[:site_id].blank?
-    end
   end
 end

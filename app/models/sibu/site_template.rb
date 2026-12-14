@@ -11,9 +11,9 @@ module Sibu
 
     def available_sections(path_prefix = 'app/views/shared')
       sections_list = []
-      Dir.glob(File.join(Rails.root, "#{path_prefix}/#{path}/*/")).each do |dir|
+      Dir.glob(File.join(Rails.root, "#{path_prefix}/#{path}/*/")).sort.each do |dir|
         cat = dir.split('/').last
-        sections_list += Dir.glob(dir + "*.erb").map {|f| f.split('/').last}.
+        sections_list += Dir.glob(dir + "*.erb").sort.map {|f| f.split('/').last}.
             map {|f| f[1..-1].gsub('.html.erb', '')}.map {|f| {"id" => "sibu_template_#{f}", "category" => cat, "template" => f}}
       end
       if Rails.application.config.sibu[:sections_ordering]

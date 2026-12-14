@@ -1,11 +1,55 @@
 <%= form_for([@site, @page]) do |f| %>
-  <div class="sibu_field">
-    <%= f.label :name, 'Nom de la page' %>
-    <div>
-      <%= f.text_field :name, placeholder: "Ex: Accueil, contact..." %>
-      <small>Libellé utilisé dans l'outil d'administration (non utilisé dans le site)</small>
+  <% if @page.editorial? %>
+    <%= f.hidden_field :kind if @page.new_record? %>
+    <div class="sibu_field">
+      <%= f.label :name, 'Titre du contenu' %>
+      <div>
+        <%= f.text_field :name, placeholder: "Ex: L'Aquaparc rouvre ses bassins" %>
+        <small>Libellé utilisé dans l'outil d'administration, et pour générer le chemin d'accès</small>
+      </div>
     </div>
-  </div>
+    <% if editorial_templates.any? %>
+      <div class="sibu_field">
+        <%= f.label :template, 'Gabarit' %>
+        <div>
+          <%= f.select :template, editorial_templates %>
+          <small>Mise en page du contenu, modifiable à tout moment</small>
+        </div>
+      </div>
+    <% end %>
+    <div class="sibu_field">
+      <%= f.label :published_at, 'Date de publication' %>
+      <div>
+        <%= f.datetime_local_field :published_at %>
+        <small>Laisser vide pour garder le contenu en brouillon. Une date future programme la publication.</small>
+      </div>
+    </div>
+    <% if @site.editorial_categories.any? %>
+      <div class="sibu_field">
+        <%= f.label :main_category, 'Catégorie principale' %>
+        <div>
+          <%= f.select :main_category, @site.editorial_categories.invert, include_blank: 'Aucune' %>
+          <small>Affichée en avant sur le contenu et dans les listes</small>
+        </div>
+      </div>
+      <div class="sibu_field">
+        <%= f.label :secondary_categories, 'Autres catégories' %>
+        <div class="sibu_checkboxes">
+          <%= f.collection_check_boxes :secondary_categories, @site.editorial_categories, :first, :last do |b| %>
+            <%= b.label { b.check_box + b.text } %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  <% else %>
+    <div class="sibu_field">
+      <%= f.label :name, 'Nom de la page' %>
+      <div>
+        <%= f.text_field :name, placeholder: "Ex: Accueil, contact..." %>
+        <small>Libellé utilisé dans l'outil d'administration (non utilisé dans le site)</small>
+      </div>
+    </div>
+  <% end %>
   <div class="sibu_field">
     <%= f.label :path, "Chemin d'accès" %>
     <div>
@@ -20,13 +64,15 @@
       <small>Un bref descriptif de la page, à usage interne uniquement</small>
     </div>
   </div>
-  <div class="sibu_field">
-    <%= f.label :is_home, "Page d'accueil" %>
-    <div>
-      <%= f.check_box :is_home, {}, 'true', 'false' %><span>Cocher pour faire de cette page la page d'accueil.</span>
-      <small>Le chemin d'accès de la page d'accueil sera automatiquement mis à jour.</small>
+  <% unless @page.editorial? %>
+    <div class="sibu_field">
+      <%= f.label :is_home, "Page d'accueil" %>
+      <div>
+        <%= f.check_box :is_home, {}, 'true', 'false' %><span>Cocher pour faire de cette page la page d'accueil.</span>
+        <small>Le chemin d'accès de la page d'accueil sera automatiquement mis à jour.</small>
+      </div>
     </div>
-  </div>
+  <% end %>
   <div class="sibu_field">
     <%= f.label :title, 'Titre' %>
     <div>
@@ -62,7 +108,6 @@
       <small>Ce code javascript ou CSS sera inséré juste avant la balide fermante &lt;/body&gt; pour cette page uniquement</small>
     </div>
   </div>
-  <%= f.hidden_field :site_id %>
   <%= f.hidden_field :site_id %>
   <div class="sibu_actions">
     <%= f.submit 'Valider' %>

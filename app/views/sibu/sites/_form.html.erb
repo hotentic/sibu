@@ -64,13 +64,6 @@
     </div>
   <% end %>
   <div class="sibu_field">
-    <%= f.label :analytics_id, "Statistiques d'audience" %>
-    <div>
-      <%= f.text_field :analytics_id, placeholder: "UA-XXXXXX" %>
-      <small>Renseignez l'identifiant Google Analytics pour suivre les statistiques d'audience du site</small>
-    </div>
-  </div>
-  <div class="sibu_field">
     <%= f.label :header_code, "Code d'entête personnalisé" %>
     <div>
       <%= f.text_area :header_code, placeholder: "Code JS ou CSS (avec les balises <script> ou <style>)", rows: 6 %>
@@ -84,6 +77,15 @@
       <small>Ce code javascript ou CSS sera inséré juste avant la balide fermante &lt;/body&gt; pour toutes les pages</small>
     </div>
   </div>
+  <% if editorial_enabled? && @site.persisted? %>
+    <div class="sibu_field">
+      <%= f.label :editorial_categories_text, 'Catégories éditoriales' %>
+      <div>
+        <%= f.text_area :editorial_categories_text, rows: 8 %>
+        <small>Une catégorie par ligne, proposées lors de la saisie des contenus éditoriaux</small>
+      </div>
+    </div>
+  <% end %>
   <%= f.hidden_field :user_id %>
   <div class="sibu_actions">
     <%= f.submit 'Valider', data: {disable_with: 'Enregistrement en cours...'} %>
@@ -93,33 +95,24 @@
 
 <% content_for :scripts do %>
   <script>
-      $(".sibu_colors").each(function () {
-          var colors = $(this).find(".sibu_color");
-          var input = $(this).find("input");
-          colors.click(function () {
-              selectColor($(this), colors, input);
+      document.querySelectorAll(".sibu_colors").forEach(function (group) {
+          group.querySelectorAll(".sibu_color").forEach(function (color) {
+              color.addEventListener("click", function () { selectColor(group, color); });
           });
       });
 
-      function selectColor(color, colors, input) {
-          if(!color.hasClass('selected')) {
-              colors.removeClass("selected");
-              color.addClass('selected');
-              input.val(color.data("color"));
-          }
+      function selectColor(group, color) {
+          group.querySelectorAll(".sibu_color").forEach(function (c) { c.classList.remove("selected"); });
+          color.classList.add("selected");
+          group.querySelector("input").value = color.dataset.color;
       }
 
       function resetValues() {
-          $(".sibu_colors").each(function () {
-              var colors = $(this).find(".sibu_color");
-              var defaultColor = colors.first();
-              var input = $(this).find("input");
-              selectColor(defaultColor, colors, input);
+          document.querySelectorAll(".sibu_colors").forEach(function (group) {
+              selectColor(group, group.querySelector(".sibu_color"));
           });
-          $(".sibu_fonts").each(function() {
-              var fonts = $(this).find("select");
-              var defaultValue = fonts.find("option").first().attr("value");
-              fonts.val(defaultValue).change();
+          document.querySelectorAll(".sibu_fonts select").forEach(function (select) {
+              select.selectedIndex = 0;
           });
       }
   </script>

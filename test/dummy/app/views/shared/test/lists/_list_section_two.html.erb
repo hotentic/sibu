@@ -1,0 +1,8 @@
+<%= page.section(sibu_section["id"], :section, class: "list_section_two") do |s| %>
+  <% s.each_element('questions') do |q_elt| %>
+    <%= s.grp(q_elt, wrapper: 'details', class: 'question', repeat: true) do %>
+      <%= s.h3('question') %>
+      <%= s.p('answer') %>
+    <% end %>
+  <% end %>
+<% end %>

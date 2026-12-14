@@ -1,47 +1,43 @@
 require "image_processing/mini_magick"
 
 class Sibu::ImageUploader < Shrine
-  # include ImageProcessing::MiniMagick
-  # plugin :versions
-  # plugin :delete_raw
+  VECTOR_MIME_TYPES = %w[image/svg+xml].freeze
 
-  Attacher.derivatives do |original|
-    magick = ImageProcessing::MiniMagick.source(original)
-    images_config = Rails.application.config.sibu[:images]
-    image_type = original.path.ends_with?('.svg') ? "image/svg+xml" : "image"
+  plugin :validation_helpers
+  plugin :default_url
 
-    if image_type == "image/svg+xml"
-      {large: original, medium: original, small: original}
-    else
-      {
-        large:  magick.resize_to_limit!(images_config[:large], images_config[:large]) {|cmd| cmd.auto_orient},
-        medium: magick.resize_to_limit!(images_config[:medium], images_config[:medium]),
-        small:  magick.resize_to_limit!(images_config[:small], images_config[:small]),
-      }
-    end
+  Attacher.validate do
+    validate_mime_type %w[image/jpeg image/png image/gif image/webp image/avif image/svg+xml]
   end
 
-  # process(:store) do |io, context|
-  #   original = io.download
-  #   images_config = Rails.application.config.sibu[:images]
-  #   image_type = io.mime_type
-  #
-  #   if image_type == "image/svg+xml" || io.metadata['filename'].end_with?('.svg')
-  #     {original: io, large: io.download, medium: io.download, small: io.download}
-  #   else
-  #     large = resize_to_limit!(original, images_config[:large], images_config[:large]) {|cmd| cmd.auto_orient}
-  #     medium = resize_to_limit(large, images_config[:medium], images_config[:medium])
-  #     small = resize_to_limit(medium, images_config[:small], images_config[:small])
-  #
-  #     {original: io, large: large, medium: medium, small: small}
-  #   end
-  # end
+  Attacher.derivatives do |original|
+    next {} if VECTOR_MIME_TYPES.include?(file.mime_type)
 
-  def generate_location(io, context)
-    user_id = context[:record] ? context[:record].user_id : nil
-    style = context[:version] != :original ? "resized" : "originals"
-    name = "#{context.dig(:metadata, 'filename') ? context.dig(:metadata, 'filename').gsub(/\.\w+$/, '').parameterize : 'image'}-#{super(io, derivative: context[:version])}#{style}"
+    magick = ImageProcessing::MiniMagick.source(original).loader(page: 0).auto_orient.strip
+    Sibu::ImageUploader.sizes.transform_values { |max| magick.resize_to_limit(max, max).call }
+  end
 
-    [user_id, style, name].compact.join("/")
+  Attacher.default_url do |derivative: nil, **|
+    file&.url if derivative
+  end
+
+  def self.sizes
+    Rails.application.config.sibu[:images].slice(:large, :medium, :small)
+  end
+
+  def generate_location(io, record: nil, derivative: nil, metadata: {}, **)
+    folder = derivative ? "resized" : "originals"
+    source_name = record&.file&.original_filename || metadata["filename"] || "image"
+    basename = File.basename(source_name, ".*").parameterize.presence || "image"
+    extension = File.extname(source_name).downcase.presence || ".#{extension_from(io, metadata)}"
+    name = [basename, derivative, SecureRandom.hex(8)].compact.join("-") + extension
+
+    [record&.user_id, folder, name].compact.join("/")
+  end
+
+  private
+
+  def extension_from(io, metadata)
+    Marcel::Magic.new(metadata["mime_type"].to_s).extensions.first || "bin"
   end
 end

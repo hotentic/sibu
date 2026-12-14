@@ -1,12 +1,11 @@
 module Sibu
   class Site < ApplicationRecord
-    include StyleUploader::Attachment(:style, cache: :styles_cache, store: :styles_store)
     include Sibu::SectionsConcern
     extend Sibu::UserConcern
 
-    store :custom_data, accessors: [:primary_font, :secondary_font, :primary_color, :secondary_color, :header_code, :footer_code],
-          coder: JSON
-    store :metadata, accessors: [:analytics_id], coder: JSON
+    store :custom_data, accessors: [:primary_font, :secondary_font, :primary_color, :secondary_color, :header_code, :footer_code,
+                                    :editorial_category_labels], coder: JSON
+    store :metadata, coder: JSON
 
     belongs_to :site_template, :class_name => 'Sibu::SiteTemplate'
     has_many :pages, :class_name => 'Sibu::Page', dependent: :destroy
@@ -15,8 +14,21 @@ module Sibu
 
     DEFAULT_VERSION = 'fr'
 
-    def style_url
-      style ? style.url : site_template.path
+    def editorial_categories
+      labels = editorial_category_labels.presence || Array(Sibu::Page.editorial_conf[:categories])
+      labels.index_by(&:parameterize)
+    end
+
+    def editorial_category_label(category)
+      editorial_categories[category] || category.to_s.humanize
+    end
+
+    def editorial_categories_text
+      editorial_categories.values.join("\n")
+    end
+
+    def editorial_categories_text=(text)
+      self.editorial_category_labels = text.to_s.lines.map(&:strip).compact_blank.uniq
     end
 
     def main_color
@@ -92,13 +104,19 @@ module Sibu
 
     def deep_copy
       site_copy = deep_dup
-      pages.each do |p|
-        site_copy.name = name + ' - copie'
-        site_copy.domain = nil
-        site_copy.pages << p.deep_dup
-      end
-
+      site_copy.name = "#{name} - copie"
+      site_copy.domain = nil
+      pages.each { |p| site_copy.pages << p.deep_dup }
       site_copy
+    end
+
+    def custom_style_properties
+      {
+        "--sibu-primary-color" => main_color,
+        "--sibu-secondary-color" => alt_color,
+        "--sibu-primary-font" => main_font,
+        "--sibu-secondary-font" => alt_font
+      }.compact_blank
     end
   end
 end

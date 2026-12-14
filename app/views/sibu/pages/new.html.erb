@@ -1,8 +1,10 @@
-<div class="sibu_view">
-  <div class="actions">
-    <%= link_to 'Retour', :back %>
+<div class="sibu_view sibu_layout">
+  <div class="sibu_header">
+    <h2><%= @page.editorial? ? 'Créer un contenu éditorial' : 'Créer une page' %></h2>
+    <nav class="sibu_links" aria-label="Actions">
+      <%= link_to 'Retour', :back %>
+    </nav>
   </div>
-  <h2>Créer une page</h2>
   <div class="sibu_form">
     <%= render 'form' %>
   </div>

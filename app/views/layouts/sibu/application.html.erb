@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html class="sibu">
 <head>
+  <meta charset="utf-8">
   <title><%= conf[:title] %></title>
-  <%= stylesheet_link_tag conf[:stylesheet], media: 'all' %>
-  <%= javascript_include_tag conf[:javascript] %>
+  <%= optional_stylesheet_link_tag conf[:stylesheet], media: 'all' %>
+  <%= optional_javascript_include_tag conf[:javascript] %>
   <%= javascript_include_tag 'rails-ujs/rails-ujs' %>
   <%= javascript_include_tag 'sibu/common' %>
   <%= csrf_meta_tags %>

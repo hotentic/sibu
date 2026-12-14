@@ -1,22 +1,21 @@
-<%= site.section('nav', :nav) do |s| %>
-  <ul>
-    <% s.elts('menu').each do |menu_item| %>
-      <li>
-        <%= s.link(menu_item, repeat: true, children: true) %>
-        <% unless menu_item["elements"].blank? %>
-          <ul>
-            <% s.elts(menu_item).each do |sub_item| %>
-              <li><%= s.link(sub_item, repeat: true) %></li>
-            <% end %>
-          </ul>
-        <% end %>
-      </li>
+<%= site.section('header', :header, id: 'header') do |s| %>
+  <nav id="main_nav">
+    <% s.each_element('top_nav') do |nav_item| %>
+      <%= s.link(nav_item, repeat: true) %>
     <% end %>
-  </ul>
+  </nav>
 <% end %>
 
-<div>
+<%= site_signature %>
+
+<main>
   <% @page.sections.each do |s| %>
-    <%= render "shared/#{@site.section_template(s)}", sec: s %>
+    <%= render_page_section s %>
   <% end %>
-</div>
+</main>
+
+<%= site.section('footer', :footer, id: 'footer') do |s| %>
+  <%= s.h3('footer_title', default: 'Titre par défaut') %>
+  <%= s.p('footer_about', default: 'À propos par défaut') %>
+  <%= s.link('footer_contact', default: {text: 'Nous contacter', value: '/contact'}, class: 'contact_link') %>
+<% end %>

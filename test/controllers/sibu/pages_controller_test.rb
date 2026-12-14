@@ -4,17 +4,6 @@ module Sibu
   class PagesControllerTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
-    setup do
-      Sibu::ApplicationController.class_eval do
-        def dummy_auth
-        end
-
-        def dummy_user
-          DEFAULT_USER
-        end
-      end
-    end
-
     test "should get sites" do
       get 'http://localhost:3000/sites'
       assert_response :success

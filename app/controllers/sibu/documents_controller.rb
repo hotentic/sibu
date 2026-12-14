@@ -1,5 +1,3 @@
-require_dependency "sibu/application_controller"
-
 module Sibu
   class DocumentsController < ApplicationController
     def index
@@ -7,7 +5,7 @@ module Sibu
     end
 
     def new
-      @document = Sibu::Document.new(user_id: send(Rails.application.config.sibu[:current_user]).id)
+      @document = Sibu::Document.new(user_id: sibu_user.id)
     end
 
     def create
@@ -16,7 +14,7 @@ module Sibu
         redirect_to documents_url, notice: "Le document a bien été téléchargé."
       else
         flash.now[:alert] = "Une erreur s'est produite lors du téléchargement du document."
-        render :new
+        render :new, status: :unprocessable_entity
       end
     end
 
@@ -29,7 +27,7 @@ module Sibu
     private
 
     def document_params
-      params.require(:document).permit!
+      params.require(:document).permit(:file, :user_id)
     end
   end
 end

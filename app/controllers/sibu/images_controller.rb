@@ -1,5 +1,3 @@
-require_dependency "sibu/application_controller"
-
 module Sibu
   class ImagesController < ApplicationController
     before_action :set_image, only: [:edit, :update, :destroy]
@@ -10,7 +8,7 @@ module Sibu
     end
 
     def new
-      @image = Sibu::Image.new(user_id: send(Rails.application.config.sibu[:current_user]).id)
+      @image = Sibu::Image.new(user_id: sibu_user.id)
     end
 
     def create
@@ -36,7 +34,7 @@ module Sibu
         end
       else
         flash.now[:alert] = "Une erreur s'est produite lors du téléchargement de l'image."
-        render :new
+        render :new, status: :unprocessable_entity
       end
     end
 
@@ -50,8 +48,7 @@ module Sibu
       if @image.update(image_params)
         redirect_to images_url, notice: "L'image a bien été mise à jour."
       else
-        flash.now[:alert] = "Une erreur s'est produite lors de l'enregistrement de l'image."
-        render :index
+        redirect_to images_url, alert: "Une erreur s'est produite lors de l'enregistrement de l'image."
       end
     end
 
@@ -76,7 +73,7 @@ module Sibu
     end
 
     def image_params
-      params.require(:image).permit!
+      params.require(:image).permit(:file, :alt, :credits, :reference, :user_id)
     end
   end
 end

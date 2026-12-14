@@ -1,8 +1,3 @@
-//= require sibu/common
-//= require ../quill/quill
-//= require ../tabs/van11y-accessible-tab-panel-aria
-//= require_self
-
 var Inline = Quill.import('blots/inline');
 
 class IconBlot extends Inline {
@@ -109,32 +104,34 @@ function initQuillEditor(container) {
 }
 
 function initCustomCenter() {
-    var wrapper = $(".sibu_center > img"), centerPos = $(".sibu_center > #sibu_center_pos");
-    displayCurrentCenter(wrapper[0], centerPos);
-    $(".sibu_center > #sibu_center_desc").show();
-    wrapper.click(function(e) {
+    var wrapper = document.querySelector(".sibu_center > img"),
+        centerPos = document.querySelector(".sibu_center > #sibu_center_pos"),
+        classInput = document.querySelector("#element_class");
+    displayCurrentCenter(wrapper, centerPos, classInput);
+    document.querySelector(".sibu_center > #sibu_center_desc").style.display = "";
+    wrapper.addEventListener("click", function(e) {
         var rect = e.target.getBoundingClientRect();
         var x = e.clientX - rect.left;
         var y = e.clientY - rect.top;
-        centerPos.css("top", y + "px");
-        centerPos.css("left", x + "px");
-        $("#element_class").val(`posx_${Math.floor((x / rect.width) * 10) * 10} posy_${Math.floor((y / rect.height) * 10) * 10}`);
-    })
+        centerPos.style.top = y + "px";
+        centerPos.style.left = x + "px";
+        classInput.value = "posx_" + Math.floor((x / rect.width) * 10) * 10 + " posy_" + Math.floor((y / rect.height) * 10) * 10;
+    });
 }
 
-function displayCurrentCenter(img, centerPos) {
-    var val = $("#element_class").val();
+function displayCurrentCenter(img, centerPos, classInput) {
+    var val = classInput.value;
     var rect = img.getBoundingClientRect();
     if (val && val.indexOf('posx') !== -1 && val.indexOf('posy') !== -1) {
         var xpos = val.slice(val.indexOf("posx_") + 5, val.indexOf("posx_") + 7);
         var ypos = val.slice(val.indexOf("posy_") + 5, val.indexOf("posy_") + 7);
-        centerPos.css("top", Math.round(+ypos * (rect.height / 100)) + "px");
-        centerPos.css("left", Math.round(+xpos * (rect.width / 100)) + "px");
+        centerPos.style.top = Math.round(+ypos * (rect.height / 100)) + "px";
+        centerPos.style.left = Math.round(+xpos * (rect.width / 100)) + "px";
     } else {
-        centerPos.css("top", (Math.round(rect.height / 2) - 15) + "px");
-        centerPos.css("left", (Math.round(rect.width / 2) - 7) + "px");
+        centerPos.style.top = (Math.round(rect.height / 2) - 15) + "px";
+        centerPos.style.left = (Math.round(rect.width / 2) - 7) + "px";
     }
-    centerPos.show();
+    centerPos.style.display = "";
 }
 
 function refreshAfterEdit(reload, sectionId) {

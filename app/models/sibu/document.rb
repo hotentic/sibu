@@ -5,12 +5,8 @@ module Sibu
 
     validates_presence_of :file
 
-    def metadata
-      JSON.parse(file_data, symbolize_names: true)[:metadata]
-    end
-
     def file_name
-      metadata[:filename]
+      file&.original_filename
     end
   end
 end

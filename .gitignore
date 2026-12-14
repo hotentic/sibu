@@ -8,3 +8,5 @@ test/dummy/tmp/
 test/dummy/public/uploads
 .idea
 *.gem
+test/dummy/public/documents
+test/dummy/storage

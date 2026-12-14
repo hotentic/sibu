@@ -4,8 +4,14 @@ module Sibu
     include Sibu::Engine.routes.url_helpers
 
     def link_path(page_id)
-      p = @site.page_by_id(page_id)
-      p ? (request.host == conf[:host] ? site_page_path(@site.id, p.id) : (conf[:deployment_path] ? "/#{conf[:deployment_path]}/#{p.path}" : "/#{p.path}")) : "#"
+      path = @links[page_id.to_s]
+      if path.nil?
+        "#"
+      elsif request.host == conf[:host]
+        site_page_path(@site.id, page_id)
+      else
+        conf[:deployment_path] ? "/#{conf[:deployment_path]}/#{path}" : "/#{path}"
+      end
     end
 
     def is_current_page(link_val)
@@ -50,16 +56,17 @@ module Sibu
     [:h1, :h2, :h3, :h4, :h5, :h6, :span, :p, :li].each do |t|
       define_method(t) do |elt, opts = {}, &block|
         t_id = elt.is_a?(Hash) ? elt["id"] : elt
-        defaults = {"id" => t_id, "text" => (t == :p ? Sibu::DEFAULT_PARAGRAPH : Sibu::DEFAULT_TEXT)}
+        defaults = {"id" => t_id, "text" => opts[:default] || (t == :p ? Sibu::DEFAULT_PARAGRAPH : Sibu::DEFAULT_TEXT)}
         content = defaults.merge(elt.is_a?(Hash) ? elt : (select_element(elt) || {}))
-        html_opts = {"id" => t_id}.merge(opts.except(:repeat, :children).stringify_keys)
+        html_opts = {"id" => t_id}.merge(opts.except(:repeat, :children, :default).stringify_keys)
         push_section_ids(t_id)
         if action_name != 'show'
           html_opts.merge!({
                                "data-id" => instance_variable_get("@sb_section")[1..-1].join('|'),
                                "data-type" => (t == :p ? "paragraph" : "text"),
                                "data-repeat" => opts.delete(:repeat),
-                               "data-children" => opts.delete(:children)
+                               "data-children" => opts.delete(:children),
+                               "data-default" => ({"text" => opts[:default]}.to_json if opts[:default])
                            })
         end
         if block
@@ -80,7 +87,7 @@ module Sibu
       end
     end
 
-    [:div, :section, :article, :aside, :header, :footer, :nav, :main, :ul, :ol, :wrapper].each do |t|
+    [:div, :article, :aside, :header, :footer, :nav, :main, :ul, :ol, :wrapper].each do |t|
       define_method(t) do |elt, opts = {}, &block|
         t_id = elt.is_a?(Hash) ? elt["id"] : elt
         push_section_ids(t_id)
@@ -321,15 +328,17 @@ module Sibu
     def link(elt, html_opts = {}, &block)
       repeat = html_opts.delete(:repeat)
       children = html_opts.delete(:children)
+      default = (html_opts.delete(:default) || {}).stringify_keys
       t_id = elt.is_a?(Hash) ? elt["id"] : elt
-      defaults = {"id" => t_id, "value" => "", "text" => Sibu::DEFAULT_TEXT}
+      defaults = {"id" => t_id, "value" => "", "text" => Sibu::DEFAULT_TEXT}.merge(default)
       link_elt = current_elt(elt)
       content = defaults.merge(link_elt)
       val = content.delete("value") || ""
       text = content.delete("text")
       push_section_ids(t_id)
 
-      html_opts.merge!({data: {id: instance_variable_get("@sb_section")[1..-1].join('|'), type: "link", repeat: repeat, children: children}}) if action_name != 'show'
+      html_opts.merge!({data: {id: instance_variable_get("@sb_section")[1..-1].join('|'), type: "link", repeat: repeat, children: children,
+                               default: (default.to_json if default.present?)}}) if action_name != 'show'
       if val.to_s.start_with?('http')
         content["href"] = val
       elsif val.to_s.start_with?('#')
@@ -343,7 +352,7 @@ module Sibu
         content["href"] = @links.keys.include?(val.to_s) ? (action_name == 'show' ? link_path(val) : site_page_edit_content_path(@site.id, val)) : '#'
       end
       if block_given?
-        html_output = content_tag(:a, capture(link_elt, nested_elements(elt), &block), content.merge(html_opts).except("elements"))
+        html_output = content_tag(:a, capture(default.merge(link_elt), nested_elements(elt), &block), content.merge(html_opts).except("elements"))
       else
         html_output = content_tag(:a, raw(text), content.merge(html_opts).except("elements"))
       end

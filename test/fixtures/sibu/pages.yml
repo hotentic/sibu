@@ -1,41 +1,93 @@
-# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
-
 page_one:
   name: Page one
   site: site_one
   path: segment1/segment2
-  metadata: >
-    {
-      "title": "Page one"
-    }
-  sections: {}
+  metadata: '{"title": "Page one"}'
+  sections: []
 
 page_two:
   name: Page two
   site: site_one
   path: segment1
-  metadata: >
-    {
-      "title": "Page two"
-    }
-  sections: {}
+  metadata: '{"title": "Page two"}'
+  sections:
+    - id: s_empty
+      category: texts
+      template: title_section
 
 home_page:
   name: Home
   site: site_one
   path:
-  metadata: >
-    {
-      "title": "Home page"
-    }
-  sections: {}
+  metadata: '{"title": "Home page", "description": "Description de la home", "is_home": "true"}'
+  sections:
+    - id: s_title
+      category: texts
+      template: title_section
+      elements:
+        - id: title
+          text: Bienvenue
+        - id: intro
+          text: "<strong>Intro</strong> riche"
+        - id: visual
+          src: /uploads/store/hero.jpg
+          alt: Visuel principal
+    - id: s_par
+      category: texts
+      template: paragraph_section
+      elements:
+        - id: heading
+          text: Un titre
+        - id: body
+          text: Un corps de texte
+        - id: code
+          code: '<iframe src="https://example.org/embed"></iframe>'
+    - id: s_links
+      category: lists
+      template: list_section_one
+      elements:
+        - id: title
+          text: Des liens
+        - id: links
+          elements:
+            - id: l1
+              value: /activites
+              elements:
+                - id: l1img
+                  src: /uploads/store/a.jpg
+                  alt: Activités
+                - id: l1title
+                  text: Activités
+            - id: l2
+              value: "<%= ActiveRecord::FixtureSet.identify(:page_one) %>"
+              elements:
+                - id: l2img
+                  src: /uploads/store/b.jpg
+                  alt: Page un
+                - id: l2title
+                  text: Page un
+    - id: s_faq
+      category: lists
+      template: list_section_two
+      elements:
+        - id: questions
+          elements:
+            - id: q1
+              elements:
+                - id: question
+                  text: Première question ?
+                - id: answer
+                  text: Première réponse
+            - id: q2
+              elements:
+                - id: question
+                  text: Deuxième question ?
+                - id: answer
+                  text: Deuxième réponse
 
 page_filter:
   name: Filter
   site: site_one
   path: segment1/segment2/segment3
-  metadata: >
-    {
-      "title": "Page filtré"
-    }
-  sections: {}
+  metadata: '{"title": "Page filtrée"}'
+  sections: []

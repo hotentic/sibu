@@ -8,8 +8,7 @@ end
 
 DEFAULT_USER = DummyUser.new(1)
 
-# Note : requires to restart in dev mode when a sibu controller is updated
-ActiveSupport.on_load(:action_controller) do
+Rails.application.config.to_prepare do
   Sibu::ApplicationController.class_eval do
     def dummy_auth
     end
@@ -29,6 +28,7 @@ Rails.application.config.sibu = {
     bottom_panel: 'shared/bottom_panel',
     auth_filter: :dummy_auth,
     current_user: :dummy_user,
+    admin_filter: Proc.new { |usr| true },
     host: 'localhost',
     not_found: 'shared/not_found',
     images: {large: 1024, medium: 640, small: 320}

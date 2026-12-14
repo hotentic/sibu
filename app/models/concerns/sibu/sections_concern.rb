@@ -1,6 +1,6 @@
 module Sibu
   module SectionsConcern
-    include ActiveSupport::Concern
+    extend ActiveSupport::Concern
 
     def section(id)
       if id
@@ -38,7 +38,7 @@ module Sibu
       unless ids.blank?
         parent_section = find_or_init(*ids)["elements"]
         if parent_section.any? {|elt| elt["id"] == value["id"]}
-          parent_section.map! {|elt| elt["id"] == value["id"] ? value : elt}
+          parent_section.map! {|elt| elt["id"] == value["id"] ? with_nested_elements(value, elt) : elt}
         else
           parent_section << value.to_h
         end
@@ -48,7 +48,7 @@ module Sibu
     end
 
     def clone_element(*ids, element_id)
-      src_elt = find_or_init(*ids, element_id)
+      find_or_init(*ids, element_id)
       siblings = find_or_init(*ids)["elements"]
       ref_index = siblings.index {|s| s["id"] == element_id}
       new_elt = siblings[ref_index].deep_dup
@@ -58,7 +58,7 @@ module Sibu
     end
 
     def delete_element(*ids, element_id)
-      src_elt = find_or_init(*ids, element_id)
+      find_or_init(*ids, element_id)
       siblings = find_or_init(*ids)["elements"]
       ref_index = siblings.index {|s| s["id"] == element_id}
       siblings.delete_at(ref_index)
@@ -130,6 +130,12 @@ module Sibu
         siblings = node["elements"]
       end
       node
+    end
+
+    def with_nested_elements(new_value, current_value)
+      return new_value if new_value.key?("elements") || current_value["elements"].nil?
+
+      new_value.merge("elements" => current_value["elements"])
     end
 
     def has_section?(section_id)

@@ -1,8 +1,22 @@
-# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
-
 site_one:
   name: Site
   site_template: template_one
   version: fr
   domain: www.published.site
-  sections: []
+  user_id: 1
+  sections:
+    - id: header
+      elements:
+        - id: top_nav
+          elements:
+            - id: nav1
+              value: "<%= ActiveRecord::FixtureSet.identify(:page_two) %>"
+              text: Page deux
+            - id: nav2
+              value: https://example.org
+              text: Externe
+              target: _blank
+    - id: footer
+      elements:
+        - id: footer_title
+          text: Pied de page

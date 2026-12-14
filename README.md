@@ -5,7 +5,7 @@ Sibu is an engine to build websites. It focuses on :
 - Providing non-technical users with a simple and accessible site administration interface
 
 ## Usage
-Sibu is currently implemented as a Ruby on Rails engine. Therefore its setup requires a host Ruby on Rails application, that can be created via :
+Sibu is a Ruby on Rails engine (Rails 8+, PostgreSQL, Propshaft). Its setup requires a host Ruby on Rails application, that can be created via :
 
 `rails new my_app`
 
@@ -73,6 +73,8 @@ Rails.application.config.sibu = {
   admin_filter: Proc.new {|usr| usr.is_admin},
 
   # When active, users will be able to override the colors and fonts of the sites templates (optional)
+  # The selected values are exposed on published pages as CSS custom properties :
+  # --sibu-primary-color, --sibu-secondary-color, --sibu-primary-font, --sibu-secondary-font
   custom_styles: true,
 
   # Lists of colors and fonts available for sites templates customization - Only used when custom_styles is set to true (optional)
@@ -93,20 +95,60 @@ Rails.application.config.sibu = {
   # Versions available for the created websites
   versions: [['Français', 'fr'], ['Anglais', 'en']],
 
+  # Render the CSRF meta tags on published pages, which starts a session (optional, defaults to true)
+  # Set to false to serve published pages without session cookie, so that they can be stored by shared caches
+  public_session: true,
+
+  # Lifetime of the HTTP cache of published pages (optional, disabled by default)
+  # The cache is private (browser only) when public_session is enabled, and public otherwise
+  http_cache: 5.minutes,
+
+  # Maximum size of uploaded documents, in megabytes (optional, defaults to 10)
+  max_doc_size: 10,
+
   # A proc to override the default ordering of the sections when editing content (optional)
-  sections_ordering: Proc.new {|sections| sections.sort_by {|s| SECTIONS_TABS.index(s['category'])}}
+  sections_ordering: Proc.new {|sections| sections.sort_by {|s| SECTIONS_TABS.index(s['category'])}},
+
+  # Editorial contents (optional, see below)
+  editorial: {
+    path: 'news',
+    templates: {'full' => 'Full page', 'gallery' => 'Photo report'},
+    categories: ['Events', 'Works'],
+    sections: ->(page) { [{"id" => "editorial_header", "category" => "editorial", "template" => "header"}] }
+  }
 }
 ```
 
+## Editorial contents
+An editorial content (news, article...) is a page with the `editorial` kind, edited like any other page, plus:
+- a publication date (`published_at`) : without date the content is a draft, with a future date it is scheduled. Drafts and
+  scheduled contents are not served on the published site, but can be previewed in the back-office ;
+- categories (`categories`, the first one being the main category), chosen in the list set in the site settings
+  (or in the `categories` configuration key when the site has none) ;
+- a template (`template`), chosen among the `templates` configuration key, that the site template uses to lay the content out.
 
-## Improvements
-  - Use a specific controller & helper for site display
-  - Move page templates to SiteTemplate model
+When the `editorial` configuration key is set, the back-office lists editorial contents in their own tab, and creates them
+under the `path` prefix, with the sections returned by `sections` (an array, or a proc receiving the new page).
 
-## Dependencies & inspiration
-jQuery (for now)
-Shrine
-https://github.com/BLauris/custom-css-for-user (dynamic custom styles)
+Site templates can list them with the page scopes : `site.pages.editorial.published.latest.limit(3)`,
+`.in_category('works')`, and `Sibu::Page.related_to(page, 3)` (same main category first, then the latest ones).
+
+
+## Host application hooks
+- `SibuCustomHelper` : when defined in the host application, this helper is made available to the site templates.
+- `app/decorators/**/*_decorator.rb` : these files are ignored by the autoloader and loaded on each code reload, so that they can reopen Sibu (or any other engine) classes.
+
+## Uploaded files
+Images and documents are stored with [Shrine](https://shrinerb.com) in the `public/uploads` and `public/documents` folders of the host application.
+Images are resized in the formats listed in the `images` configuration key (SVG files are kept as is).
+
+## Development
+```bash
+bundle install
+RAILS_ENV=test bin/rails app:db:create app:db:migrate
+bundle exec rake test
+```
+The test suite runs against a PostgreSQL database (see `test/dummy/config/database.yml`, which can be configured with the `PGHOST`, `PGUSER` and `PGPASSWORD` environment variables).
 
 ## Contributing
 Contribution directions go here.

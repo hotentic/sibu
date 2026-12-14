@@ -1,9 +1,11 @@
-<div class="sibu_view">
-  <div class="actions">
-    <% if conf[:custom_styles] && @site.persisted? %><%= link_to 'Rétablir les paramètres par défaut', '#', onclick: 'resetValues()' %><% end %>
-    <%= link_to 'Retour', :back %>
+<div class="sibu_view sibu_layout">
+  <div class="sibu_header">
+    <h2>Modifier un site</h2>
+    <nav class="sibu_links" aria-label="Actions">
+      <% if conf[:custom_styles] && @site.persisted? %><%= link_to 'Rétablir les paramètres par défaut', '#', onclick: 'resetValues()' %><% end %>
+      <%= link_to 'Retour', :back %>
+    </nav>
   </div>
-  <h2>Modifier un site</h2>
   <div class="sibu_form">
     <%= render 'form' %>
   </div>

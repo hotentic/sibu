@@ -1,0 +1,11 @@
+<%= page.section(sibu_section["id"], :section, class: "list_section_one") do |s| %>
+  <%= page.h3('title') %>
+  <div class="links">
+    <% s.each_element('links') do |link_elt| %>
+      <%= page.link(link_elt, repeat: true, class: "card_link") do %>
+        <%= page.img(link_elt.dig('elements', 0), size: :small, loading: 'lazy') %>
+        <%= page.h4(link_elt.dig('elements', 1)) %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

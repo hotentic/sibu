@@ -1,20 +1,15 @@
-pg: &pg
+default: &default
   adapter: postgresql
   encoding: unicode
-  pool: 10
-  timeout: 5000
+  pool: 5
+  host: <%= ENV.fetch("PGHOST", "localhost") %>
+  username: <%= ENV.fetch("PGUSER", "pglocal") %>
+  password: <%= ENV.fetch("PGPASSWORD", "pglocal") %>
 
 development:
-  <<: *pg
+  <<: *default
   database: sibu_dev
-  username: pglocal
-  password: pglocal
 
 test:
-  <<: *pg
+  <<: *default
   database: sibu_test
-  username: pglocal
-  password: pglocal
-
-production:
-  <<: *pg

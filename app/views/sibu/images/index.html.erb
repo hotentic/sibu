@@ -1,8 +1,11 @@
-<div id="images" class="sibu_view">
-  <div class="actions">
-    <%= link_to 'Télécharger une image', new_image_path %> <%= link_to 'Retour', :back %>
+<div id="images" class="sibu_view sibu_layout">
+  <div class="sibu_header">
+    <h2>Images téléchargées</h2>
+    <nav class="sibu_links" aria-label="Actions">
+      <%= link_to 'Télécharger une image', new_image_path, class: 'sibu_button' %>
+      <%= link_to 'Retour', :back %>
+    </nav>
   </div>
-  <h2>Images téléchargées</h2>
   <table class="sibu_images">
     <thead>
     <tr>

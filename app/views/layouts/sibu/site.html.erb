@@ -1,81 +1,43 @@
+<% page_title = content_for?(:title) ? content_for(:title) : (@page&.title.presence || 'Page inconnue') %>
 <!DOCTYPE html>
-<html>
+<html lang="<%= @site&.version || Sibu::Site::DEFAULT_VERSION %>">
 <head>
-  <title><%= @page ? @page.title : 'Page inconnue' %></title>
-  <meta charset="UTF-8">
-  <meta name="description" content="<%= @page.description if @page %>">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <% if @site %>
-    <%= stylesheet_link_tag (conf[:custom_styles] ? @site.style_url : @site.site_template.path), media: "all" %>
-    <%= javascript_include_tag @site.site_template.path %>
-    <% unless @site.analytics_id.blank? %>
-      <%= stylesheet_link_tag 'tarteaucitron/tarteaucitron' %>
-      <%= javascript_include_tag 'tarteaucitron/tarteaucitron' %>
-      <script type="text/javascript">
-        var defaultOpts = {
-            "privacyUrl": "", /* Privacy policy url */
-            "hashtag": "#tarteaucitron", /* Open the panel with this hashtag */
-            "cookieName": "tarteaucitron", /* Cookie name */
-            "orientation": "bottom", /* Banner position (top - bottom) */
-            "showAlertSmall": false, /* Show the small banner on bottom right */
-            "cookieslist": true, /* Show the cookie list */
-            "adblocker": false, /* Show a Warning if an adblocker is detected */
-            "AcceptAllCta": true, /* Show the accept all button when highPrivacy on */
-            "highPrivacy": false, /* Disable auto consent */
-            "handleBrowserDNTRequest": false, /* If Do Not Track == 1, disallow all */
-            "removeCredit": false, /* Remove credit link */
-            "moreInfoLink": true, /* Show more info link */
-            "useExternalCss": true, /* If false, the tarteaucitron.css file will be loaded */
-            "readmoreLink": "/cookiespolicy" /* Change the default readmore link */
-        };
-        if (typeof tarteaucitronOpts === 'undefined') {
-            var tarteaucitronOpts = defaultOpts;
-        } else {
-            tarteaucitronOpts["hashtag"] = "#tarteaucitron";
-            tarteaucitronOpts["cookieName"] = "tarteaucitron";
-            tarteaucitronOpts["orientation"] = tarteaucitronOpts["orientation"] || "top";
-            tarteaucitronOpts["showAlertSmall"] = !(tarteaucitronOpts["showAlertSmall"] === false);
-            tarteaucitronOpts["cookieslist"] = !(tarteaucitronOpts["cookieslist"] === false);
-            tarteaucitronOpts["adblocker"] = tarteaucitronOpts["adblocker"] === true;
-            tarteaucitronOpts["AcceptAllCta"] = tarteaucitronOpts["AcceptAllCta"] === true;
-            tarteaucitronOpts["highPrivacy"] = !(tarteaucitronOpts["AcceptAllCta"] === false);
-            tarteaucitronOpts["handleBrowserDNTRequest"] = !(tarteaucitronOpts["handleBrowserDNTRequest"] === false);
-            tarteaucitronOpts["removeCredit"] = !(tarteaucitronOpts["removeCredit"] === false);
-            tarteaucitronOpts["moreInfoLink"] = tarteaucitronOpts["moreInfoLink"] === true;
-            tarteaucitronOpts["useExternalCss"] = !(tarteaucitronOpts["useExternalCss"] === false);
-            tarteaucitronOpts["cookieDomain"] = "<%= @site.domain %>";
-        }
-        tarteaucitron.init(tarteaucitronOpts);
-      </script>
-      <script type="text/javascript">
-          tarteaucitron.user.analyticsUa = '<%= @site.analytics_id %>';
-          tarteaucitron.user.analyticsMore = function () {  };
-          (tarteaucitron.job = tarteaucitron.job || []).push('analytics');
-      </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= page_title %></title>
+  <% if @page %>
+    <% if @page.description.present? %>
+      <meta name="description" content="<%= @page.description %>">
+    <% end %>
+    <% if @online %>
+      <link rel="canonical" href="<%= request.base_url + request.path %>">
+    <% end %>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<%= page_title %>">
+    <meta property="og:url" content="<%= request.base_url + request.path %>">
+    <% if @page.description.present? %>
+      <meta property="og:description" content="<%= @page.description %>">
     <% end %>
   <% end %>
-  <%= csrf_meta_tags %>
-  <% if @site && !@site.header_code.blank? %>
-    <%= raw @site.header_code %>
+  <%= csrf_meta_tags if public_session? || !@online %>
+  <% if @site %>
+    <%= optional_stylesheet_link_tag @site.site_template.path %>
+    <% if conf[:custom_styles] %>
+      <style>:root { <%= @site.custom_style_properties.map { |prop, value| "#{prop}: #{value};" }.join(' ') %> }</style>
+    <% end %>
+    <%= optional_javascript_include_tag @site.site_template.path %>
   <% end %>
-  <% if @page && !@page.header_code.blank? %>
-    <%= raw @page.header_code %>
-  <% end %>
+  <%= raw @site.header_code if @site&.header_code.present? %>
+  <%= raw @page.header_code if @page&.header_code.present? %>
+  <%= yield :head %>
   <%= yield :included_styles %>
   <%= yield :included_scripts %>
 </head>
 <body>
-
 <%= yield %>
-
 <%= yield :page_scripts %>
 <%= yield :site_scripts %>
-<% if @page && !@page.footer_code.blank? %>
-  <%= raw @page.footer_code %>
-<% end %>
-<% if @site && !@site.footer_code.blank? %>
-  <%= raw @site.footer_code %>
-<% end %>
+<%= raw @page.footer_code if @page&.footer_code.present? %>
+<%= raw @site.footer_code if @site&.footer_code.present? %>
 </body>
 </html>
